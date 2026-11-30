@@ -4,14 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>CaveCraft-HTML5</title>
-  <link rel="stylesheet" href="assets/style.css?v=20261126-brand2">
+  <link rel="stylesheet" href="assets/style.css?v=20261130-v2">
 
   <!-- file:// で直接開けるように、通常のscriptを読み込み順にdeferする。 -->
-  <script src="assets/config.js?v=20261126-brand2" defer></script>
-  <script src="assets/world.js?v=20261126-brand2" defer></script>
-  <script src="assets/player.js?v=20261126-brand2" defer></script>
-  <script src="assets/renderer.js?v=20261126-brand2" defer></script>
-  <script src="assets/game.js?v=20261126-brand2" defer></script>
+  <script src="assets/config.js?v=20261130-v2" defer></script>
+  <script src="assets/api.js?v=20261130-v2" defer></script>
+  <script src="assets/world.js?v=20261130-v2" defer></script>
+  <script src="assets/player.js?v=20261130-v2" defer></script>
+  <script src="shaderpacks/CaveCraftShaders/shaderpack.js?v=20261130-v2" defer></script>
+  <script src="assets/renderer.js?v=20261130-v2" defer></script>
+  <script src="assets/mod-loader.js?v=20261130-v2" defer></script>
+  <script src="assets/game.js?v=20261130-v2" defer></script>
 </head>
 <body>
   <main id="gameShell">
@@ -20,7 +23,7 @@
     <div id="topLeftInfo">
       WASD: 移動 / Space: ジャンプ / Shift: ダッシュ / C: しゃがみ＋落下防止<br>
       左クリック: 破壊 / 右クリック: 設置・バケツ / ホイールクリック: ブロック選択<br>
-      1～9・ホイール: ホットバー / E: インベントリ / Esc: ポーズ
+      1～9・ホイール: ホットバー / E: インベントリ / M: MODメニュー / Esc: ポーズ
     </div>
 
     <div id="selectedBlock">選択中: 草ブロック</div>
@@ -79,6 +82,36 @@
           <span id="inventoryStatus">選択中のホットバー枠にアイテムを移せます。</span>
           <button id="inventoryDoneButton" class="menu-button menu-primary" type="button">閉じる</button>
         </footer>
+      </section>
+    </div>
+
+
+    <!-- Mキーで開く内蔵MODローダー / CaveCraftAPI menu -->
+    <div id="modMenuOverlay" class="hidden">
+      <section id="modMenuPanel" aria-labelledby="modMenuTitle">
+        <header class="mod-menu-header">
+          <div>
+            <div class="menu-kicker">CAVECRAFTAPI / MOD LOADER</div>
+            <h2 id="modMenuTitle">MODメニュー</h2>
+            <p class="mod-menu-subtitle">Mキーで開閉できます。信頼できるMODのみ読み込んでください。</p>
+          </div>
+          <button id="modMenuCloseButton" class="inventory-close" type="button" aria-label="MODメニューを閉じる">×</button>
+        </header>
+        <div class="mod-loader-actions">
+          <button id="selectModsFolderButton" class="menu-button menu-primary" type="button">modsフォルダーを選択</button>
+          <button id="selectShaderFolderButton" class="menu-button" type="button">shaderpacksフォルダーを選択</button>
+          <input id="modFolderInput" type="file" webkitdirectory directory multiple hidden>
+          <input id="shaderFolderInput" type="file" webkitdirectory directory multiple hidden>
+        </div>
+        <div class="mod-menu-columns">
+          <section class="mod-menu-section">
+            <h3 class="mod-section-title">読み込まれたMOD</h3>
+            <div id="modList"></div>
+          </section>
+          <section class="mod-menu-section" id="shaderPanel"></section>
+        </div>
+        <p id="modMenuStatus" aria-live="polite">Mキーで開閉できます。</p>
+        <div class="menu-foot">CaveCraftAPI V2 / Entrypoints / Mixin hooks</div>
       </section>
     </div>
 

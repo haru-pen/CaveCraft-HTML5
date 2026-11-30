@@ -501,11 +501,13 @@
   function updateDebug(now, stats) {
     if (now - lastDebugUpdate < 500) return;
     lastDebugUpdate = now;
+    const streaming = World.getStreamingStats ? World.getStreamingStats() : { loadedColumns: 0, pendingColumns: 0 };
     debugElement.textContent =
       "FPS: " + currentFps +
       " | チャンク: " + stats.renderedChunks + "/" + stats.visibleChunks +
+      " | 読込列: " + streaming.loadedColumns + " (待機 " + streaming.pendingColumns + ")" +
       " | 頂点: " + stats.vertices.toLocaleString("ja-JP") +
-      " | ブロック: " + World.getBlockCount();
+      " | ブロック: " + World.getBlockCount().toLocaleString("ja-JP");
   }
 
   function gameLoop(timestamp) {
@@ -524,12 +526,14 @@
     let steps = 0;
     while (accumulator >= fixedDelta && steps < 8) {
       Player.update(fixedDelta, World);
+      if (window.CaveCraftAPI) window.CaveCraftAPI.emit("game:tick", { deltaTime: fixedDelta, position: Player.getPosition() });
       accumulator -= fixedDelta;
       steps++;
     }
     if (steps >= 8) accumulator = 0;
 
     updateHotbarKeys();
+    World.updateStreaming(Player.getPosition(), CONFIG.CHUNK_GENERATION_BUDGET);
     fpsFrameCount++;
     fpsTimer += frameDelta;
     if (fpsTimer >= 1) {
@@ -543,6 +547,7 @@
       lastRenderTime = timestamp;
       const targetBlock = Player.isPointerLocked() ? getTargetBlock() : null;
       const stats = Renderer.render(World, Player, targetBlock);
+      if (window.CaveCraftAPI) window.CaveCraftAPI.emit("render:frame", { timestamp, stats, camera: Player.getCamera() });
       updateDebug(timestamp, stats);
     }
   }
@@ -586,6 +591,7 @@
       World.init();
       Renderer.init(canvas);
       Player.init(canvas);
+      if (window.CaveCraftModLoader) window.CaveCraftModLoader.init();
       const spawn = World.getSpawnPosition();
       Player.setSpawn(spawn.x, spawn.y, spawn.z);
 

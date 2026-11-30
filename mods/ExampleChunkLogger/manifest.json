@@ -1,0 +1,23 @@
+{
+  "id": "example-chunk-logger",
+  "name": "Example Chunk Logger",
+  "version": "1.0.0",
+  "description": "CaveCraftAPIのイベントとMixinの例です。",
+  "entrypoints": {
+    "main": "main.js"
+  },
+  "settings": [
+    {
+      "id": "logChunkGeneration",
+      "label": "チャンク生成をコンソールに表示",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "id": "logBlockChanges",
+      "label": "ブロック変更をコンソールに表示",
+      "type": "boolean",
+      "default": false
+    }
+  ]
+}

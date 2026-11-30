@@ -120,6 +120,10 @@
   function collidesAt(x, y, z, world) {
     const radius = CONFIG.PLAYER_RADIUS;
     const height = CONFIG.PLAYER_HEIGHT;
+    // ワールド外周と上下限界は見えない壁として扱う。
+    if (x - radius < CONFIG.WORLD_MIN_X || x + radius > CONFIG.WORLD_MAX_X + 1) return true;
+    if (z - radius < CONFIG.WORLD_MIN_Z || z + radius > CONFIG.WORLD_MAX_Z + 1) return true;
+    if (y < CONFIG.WORLD_MIN_Y || y + height > CONFIG.WORLD_CEILING_Y) return true;
     const epsilon = 0.0001;
     const minX = Math.floor(x - radius + epsilon);
     const maxX = Math.floor(x + radius - epsilon);
@@ -244,7 +248,7 @@
       grounded = false;
     }
 
-    if (position.y < -20) {
+    if (position.y < CONFIG.WORLD_MIN_Y - 2) {
       position.x = spawnPosition.x;
       position.y = spawnPosition.y;
       position.z = spawnPosition.z;

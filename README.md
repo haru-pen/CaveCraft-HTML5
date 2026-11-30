@@ -1,34 +1,45 @@
-# CaveCraft-HTML5 V1
+# CaveCraft-HTML5 V2
 
-
-This game was created using Vibe Coding.
+This game was created using Vibe Coding.  
 このゲームはVibe Coding（バイブコーディング）で作成しています。
 
-CaveCraft-HTML5 is an early block-world game that runs locally in a web browser.
-CaveCraft-HTML5は、Webブラウザーでローカル起動できる初期段階のブロックワールドゲームです。
+CaveCraft-HTML5 is an early block-world game that runs locally in a web browser.  
+CaveCraft-HTML5は、Webブラウザーでローカル起動できるブロックワールドゲームです。
 
 ## Project structure / ファイル構成
 
 ```text
 CaveCraft-HTML5/
 ├─ README.md                 Project guide / GitHubで表示する説明
-├─ instructions_説明.txt    Japanese instruction manual / 日本語の説明書
-├─ index.html                Game page / ゲーム画面
+├─ LICENSE.md                Terms of use / 利用規約
+├─ instructions_説明.txt     Japanese instruction manual / 日本語の説明書
+├─ index.html                Base game / ゲーム本体
 ├─ textures/
 │  └─ blocks.png             Texture atlas / テクスチャ画像
+├─ mods/
+│  ├─ README.txt             Mod API guide / MOD開発ガイド
+│  └─ ExampleChunkLogger/    Example mod / サンプルMOD
+│     ├─ manifest.json
+│     └─ main.js
+├─ shaderpacks/
+│  ├─ README.txt             Shader API guide / シェーダー開発ガイド
+│  └─ CaveCraftShaders/      Default shader pack / 標準シェーダーパック
+│     ├─ manifest.json
+│     └─ shaderpack.js
 └─ assets/
    ├─ style.css              UI styles / 画面デザイン
    ├─ config.js              Game settings / ゲーム設定
+   ├─ api.js                 CaveCraftAPI and CaveCraftShaders
+   ├─ mod-loader.js          Built-in MOD menu / 内蔵MODローダー
    ├─ game.js                Main game management / ゲーム全体の管理
    ├─ world.js               Terrain, blocks, and chunks / 地形・ブロック・チャンク
    ├─ player.js              Player controls and collision / プレイヤー操作・当たり判定
-   └─ renderer.js            WebGL rendering and textures / WebGL描画・テクスチャ読み込み
+   └─ renderer.js            WebGL rendering, lighting, and textures / WebGL描画・光源・テクスチャ
 ```
 
+Keep this folder structure and the file names unchanged. `index.html` must stay in the project root. JavaScript and CSS files belong in `assets/`, and the PNG texture belongs in `textures/`. MODs and shader packs belong in their respective root folders.
 
-Keep this folder structure and the file names unchanged. `index.html` must stay in the project root. JavaScript and CSS files belong in `assets/`, and the PNG texture belongs in `textures/`.
-
-フォルダー構成とファイル名は変更しないでください。`index.html` はプロジェクト直下、JavaScriptとCSSは `assets/`、PNG画像は `textures/` に置きます。
+フォルダー構成とファイル名は変更しないでください。`index.html` はプロジェクト直下、JavaScriptとCSSは `assets/`、PNG画像は `textures/` に置きます。MODは `mods/`、シェーダーパックは `shaderpacks/` に置きます。
 
 ## How to run / 起動方法
 
@@ -37,27 +48,46 @@ Keep this folder structure and the file names unchanged. `index.html` must stay 
 1. Extract the ZIP archive. / ZIPを展開します。
 2. Open the extracted `CaveCraft-HTML5` folder. / 展開した `CaveCraft-HTML5` フォルダーを開きます。
 3. Double-click `index.html`. / `index.html` をダブルクリックします。
-4. The game starts in Chrome. Hints are shown in the upper-left corner. / Chromeでゲームが起動します。操作のヒントは画面左上に表示されます。
+4. The game starts in the browser. Hints are shown in the upper-left corner. / ブラウザーでゲームが起動します。操作のヒントは画面左上に表示されます。
 
-### From a folder / フォルダーから起動する場合
-
-Open the project folder and double-click `index.html`.
-プロジェクトフォルダーを開き、`index.html` をダブルクリックしてください。
+The game uses local files only and does not require an external library or network connection.  
+ゲームはローカルファイルのみを使用し、外部ライブラリやネット接続を必要としません。
 
 ## Compatibility / 動作環境
 
 - Chrome is the browser used for testing. / 動作確認にはChromeを使用しています。
-- Windows and ChromeOS have been tested. / WindowsとChromeOSで動作を確認しています。
+- Windows and ChromeOS are the primary target environments. / WindowsとChromeOSを主な対象環境としています。
 - macOS operation is not guaranteed. / macOSでの動作は保証していません。
 - The interface is currently Japanese only. / 現在の画面表示は日本語のみです。
-- This is an early version; some issues may remain. / 初期バージョンのため、不具合が残っている場合があります。
+- This is an early V2 build; performance and compatibility may vary by device. / V2初期ビルドのため、端末によって性能や互換性に差が出る場合があります。
 
-## Changes from the prototype / 試作段階からの主な変更
+## Update details / アップデート内容
 
-- Textures use an actual PNG image loaded by WebGL. / テクスチャはWebGLで実際のPNG画像を読み込みます。
-- `textures/blocks.png` is 64×48 pixels. It is a 4-column by 3-row atlas of 16×16-pixel tiles. / `textures/blocks.png` は64×48ピクセルで、16×16ピクセルのタイルを4列×3行に並べた画像です。
-- The 11 tiles are grass top, grass side, dirt, stone, sand, planks, log side, log end, leaves, water, and test. / 11種類のタイルは、草上面、草側面、土、石、砂、板材、原木側面、原木木口、葉、水、テストです。
-- Nearest-neighbor filtering keeps the pixel-art edges sharp. / NEARESTフィルターにより、ピクセルがぼやけないようにしています。
+### V2 world / V2ワールド
+
+- The world spans 512 × 512 chunks. Each chunk is 16 × 16 blocks. / ワールドは512×512チャンクです。1チャンクは16×16ブロックです。
+- Chunks are generated around the player as needed. The full world is not generated at startup. / 全ワールドを起動時に生成せず、プレイヤーの周辺から必要に応じてチャンクを生成します。
+- Render distance is fixed at 12 chunks. / 描画距離は12チャンク固定です。
+- The build-height range is Y=-64 through Y=255. Blocks cannot be placed below Y=-64 or at/above Y=256. / 建築可能範囲はY=-64～255です。Y=-64より下、Y=256以上にはブロックを置けません。
+- Bedrock is at Y=-64, deepslate is above it through Y=-1, and stone layers begin around Y=0. / Y=-64に岩盤、その上のY=-63～-1に深層岩、Y=0付近から石の層を生成します。
+- Lakes and rivers use a water surface at Y=64. Beaches, trees, caves, and ravines are generated by the world seed. / 池・川の水面はY=64です。砂浜・木・洞窟・峡谷はワールドシードに基づいて生成されます。
+- Three cave shapes are generated: large chambers, general tunnels about eight blocks wide/high, and narrow passages that are just large enough for a player. / 大きな空洞、幅と高さが約8ブロックの一般洞窟、プレイヤーがぎりぎり通れる細長い洞窟の3種類を生成します。
+
+### Built-in mod loader / 内蔵MODローダー
+
+- The public API is named `CaveCraftAPI`. / 公開APIの名前は `CaveCraftAPI` です。
+- Mods use a `manifest.json` and JavaScript entrypoint. The `main` entrypoint is inspired by Fabric entrypoints. / MODは `manifest.json` とJavaScriptエントリーポイントを使用します。`main` エントリーポイントはFabricを参考にしています。
+- Mixin-style `before`, `after`, and `around` hooks can patch exposed `world`, `player`, and `renderer` methods. / Mixin風の `before`、`after`、`around` フックで公開された `world`、`player`、`renderer` のメソッドを拡張できます。
+- Press `M` to open the mod list and each mod's settings. / `M` キーでMOD一覧と各MODの設定を開けます。
+- Because browsers cannot silently scan local folders from a `file://` page, choose the `mods/` folder from the M menu to load local mods. / `file://` で開いたページからブラウザーがローカルフォルダーを自動走査することはできないため、Mメニューから `mods/` フォルダーを選択して読み込みます。
+- Mods execute JavaScript in the game page. Load only mods whose source you trust. / MODはゲームページ内でJavaScriptを実行します。内容を信頼できるMODだけを読み込んでください。
+
+### Shaders / シェーダー
+
+- The shader API is named `CaveCraftShaders`. / シェーダーAPIの名前は `CaveCraftShaders` です。
+- The default pack is in `shaderpacks/CaveCraftShaders/`. It adds directional lighting, ambient light, and approximate voxel shadows only. / 標準パックは `shaderpacks/CaveCraftShaders/` にあります。方向光・環境光・ボクセル形状に基づく簡易的な影のみを追加します。
+- Shader packs are optional. The renderer falls back to unlit rendering when no pack is active. / シェーダーパックは任意です。パックを有効にしない場合はライティングなしで描画します。
+- Additional shader packs can be loaded from the M menu by selecting `shaderpacks/`. / Mメニューから `shaderpacks/` を選ぶと追加パックを読み込めます。
 
 ## Controls / 基本操作
 
@@ -73,6 +103,7 @@ Open the project folder and double-click `index.html`.
 | Middle click | Pick the targeted block / 狙ったブロックを選択 |
 | 1–9 / Mouse wheel | Select a hotbar slot / ホットバー選択 |
 | E | Open or close the inventory / インベントリを開く・閉じる |
+| M | Open or close the mod menu / MODメニューを開く・閉じる |
 | Esc | Pause, or close the inventory / ポーズ画面、またはインベントリを閉じる |
 
 ## Inventory / インベントリ
@@ -84,32 +115,24 @@ Open the project folder and double-click `index.html`.
 
 ## Texture and source files / テクスチャとプログラム
 
-`textures/blocks.png` is a 64×48 PNG texture atlas. Each tile is 16×16 pixels, arranged in four columns.
+`textures/blocks.png` is a 64×48 PNG texture atlas. Each tile is 16×16 pixels, arranged in four columns.  
 `textures/blocks.png` は64×48ピクセルのPNGテクスチャアトラスです。各タイルは16×16ピクセルで、4列に並んでいます。
 
-`assets/renderer.js` also contains the same PNG image as embedded data. This is a fallback for direct local launch using `file://`. The external PNG and embedded image must remain synchronized.
-`assets/renderer.js` には、`file://` で直接起動するときの代替処理用として、同じPNG画像がデータとして埋め込まれています。外部PNGと埋め込み画像は同じ内容にしてください。
+`assets/renderer.js` contains the same PNG image as embedded data for fallback loading during direct local launch. Keep the external PNG and embedded image synchronized.  
+`assets/renderer.js` にはローカル起動時の代替読み込み用として同じPNG画像が埋め込まれています。外部PNGと埋め込み画像は同じ内容にしてください。
 
-Do not edit or replace `blocks.png` unless you also update the embedded image in `assets/renderer.js`. Changing names or paths inside `assets/` or the paths referenced by `index.html` may prevent the game from starting.
-`blocks.png` を編集・差し替えする場合は、`assets/renderer.js` 内の埋め込み画像も同時に更新してください。また、`assets/` 内のファイル名や `index.html` の読み込みパスを変更すると、ゲームが起動しなくなる場合があります。
+Do not rename files or change the paths referenced by `index.html` unless you update all related code.  
+`index.html` から参照するファイル名やパスを変更する場合は、関連するプログラムもすべて更新してください。
 
 ## Not included yet / 今回の範囲外
 
 - Water flow, transparency, and swimming are not implemented. / 水の流動・透明化・泳ぎは未実装です。
 - Save/load functionality is planned for V3; only the menu UI exists now. / セーブ・ロードの実処理はV3で実装予定です（現在はメニューUIのみです）。
-- Caves and ores are planned for V2. / 洞窟・鉱石はV2で実装予定です。
+- Advanced mod dependency resolution, safe sandboxing, and hot-unloading are not implemented. / MOD依存関係の自動解決、安全なサンドボックス、実行中の完全なアンロードは未実装です。
 
 ---
 
 ## License / ライセンス
 
-This project is under a custom license. Please check the `LICENSE` file for details.
-- **Personal Use & Editing:** Allowed (Non-commercial only)
-- **Videos & Streaming:** Allowed
-- **Commercial Use & Redistribution:** Prohibited without permission
-
-本プロジェクトには独自の利用規約が適用されます。詳細は `LICENSE` ファイルをご確認ください。
-- **個人利用・編集：** 許可（非商用のみ）
-- **動画投稿・配信：** 許可
-- **商用利用・再配布：** 投稿者の許可がない場合禁止
-
+This project uses a custom license. Please read `LICENSE.md` for the full terms.  
+本プロジェクトには独自の利用規約が適用されます。詳細は `LICENSE.md` をご確認ください。

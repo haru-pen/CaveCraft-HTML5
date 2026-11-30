@@ -13,10 +13,16 @@
   let positionLocation = -1;
   let uvLocation = -1;
   let colorLocation = -1;
+  let normalLocation = -1;
+  let shadowLocation = -1;
   let projectionLocation = null;
   let viewLocation = null;
   let textureLocation = null;
   let highlightModeLocation = null;
+  let sunDirectionLocation = null;
+  let ambientStrengthLocation = null;
+  let shadowStrengthLocation = null;
+  const gpuChunkBuffers = new Map();
   let projectionMatrix = new Float32Array(16);
   let viewMatrix = new Float32Array(16);
   let lastWidth = 0;
@@ -25,33 +31,39 @@
   let highlightBuffer = null;
   let lastHighlightKey = null;
 
-  const VERTEX_SHADER_SOURCE = `
+  const FALLBACK_VERTEX_SHADER = `
     attribute vec3 aPosition;
     attribute vec2 aUV;
     attribute vec3 aColor;
+    attribute vec3 aNormal;
+    attribute float aShadow;
     uniform mat4 uProjection;
     uniform mat4 uView;
     varying vec2 vUV;
     varying vec3 vColor;
+    varying vec3 vNormal;
+    varying float vShadow;
     void main(void) {
-      vUV = aUV;
-      vColor = aColor;
+      vUV = aUV; vColor = aColor; vNormal = aNormal; vShadow = aShadow;
       gl_Position = uProjection * uView * vec4(aPosition, 1.0);
     }
   `;
-
-  const FRAGMENT_SHADER_SOURCE = `
+  const FALLBACK_FRAGMENT_SHADER = `
     precision mediump float;
     uniform sampler2D uAtlas;
     uniform float uHighlightMode;
-    varying vec2 vUV;
-    varying vec3 vColor;
+    uniform vec3 uSunDirection;
+    uniform float uAmbientStrength;
+    uniform float uShadowStrength;
+    varying vec2 vUV; varying vec3 vColor; varying vec3 vNormal; varying float vShadow;
     void main(void) {
-      if (uHighlightMode > 0.5) {
-        gl_FragColor = vec4(vColor, 1.0);
-      } else {
+      if (uHighlightMode > 0.5) { gl_FragColor = vec4(vColor, 1.0); }
+      else {
         vec4 texel = texture2D(uAtlas, vUV);
-        gl_FragColor = vec4(texel.rgb * vColor, texel.a);
+        float diffuse = max(dot(normalize(vNormal), normalize(uSunDirection)), 0.0);
+        float light = uAmbientStrength + (1.0-uAmbientStrength)*diffuse;
+        float shadow = mix(1.0, uShadowStrength, clamp(vShadow,0.0,1.0));
+        gl_FragColor = vec4(texel.rgb * vColor * light * shadow, texel.a);
       }
     }
   `;
@@ -69,8 +81,11 @@
   }
 
   function createProgram() {
-    const vertexShader = compileShader(gl.VERTEX_SHADER, VERTEX_SHADER_SOURCE);
-    const fragmentShader = compileShader(gl.FRAGMENT_SHADER, FRAGMENT_SHADER_SOURCE);
+    const pack = window.CaveCraftShaders && window.CaveCraftShaders.getActivePack();
+    const vertexSource = pack ? pack.vertexShader : FALLBACK_VERTEX_SHADER;
+    const fragmentSource = pack ? pack.fragmentShader : FALLBACK_FRAGMENT_SHADER;
+    const vertexShader = compileShader(gl.VERTEX_SHADER, vertexSource);
+    const fragmentShader = compileShader(gl.FRAGMENT_SHADER, fragmentSource);
     const newProgram = gl.createProgram();
     gl.attachShader(newProgram, vertexShader);
     gl.attachShader(newProgram, fragmentShader);
@@ -229,10 +244,15 @@
     positionLocation = gl.getAttribLocation(program, "aPosition");
     uvLocation = gl.getAttribLocation(program, "aUV");
     colorLocation = gl.getAttribLocation(program, "aColor");
+    normalLocation = gl.getAttribLocation(program, "aNormal");
+    shadowLocation = gl.getAttribLocation(program, "aShadow");
     projectionLocation = gl.getUniformLocation(program, "uProjection");
     viewLocation = gl.getUniformLocation(program, "uView");
     textureLocation = gl.getUniformLocation(program, "uAtlas");
     highlightModeLocation = gl.getUniformLocation(program, "uHighlightMode");
+    sunDirectionLocation = gl.getUniformLocation(program, "uSunDirection");
+    ambientStrengthLocation = gl.getUniformLocation(program, "uAmbientStrength");
+    shadowStrengthLocation = gl.getUniformLocation(program, "uShadowStrength");
 
     createTextureAtlas();
     gl.uniform1i(textureLocation, 0);
@@ -243,26 +263,30 @@
     gl.clearColor(0.53, 0.72, 0.91, 1.0);
     resizeCanvas();
     window.addEventListener("resize", resizeCanvas);
+    if (window.CaveCraftAPI) window.CaveCraftAPI.on("shader:changed", rebuildShaderProgram);
   }
 
   function updateChunkBuffer(chunk, world) {
-    if (!chunk.dirty) return;
+    if (!chunk.dirty) return false;
     const vertices = world.buildChunkVertices(chunk);
-    chunk.vertexCount = vertices.length / 8;
+    chunk.vertexCount = vertices.length / 12;
 
     if (chunk.vertexCount === 0) {
       if (chunk.vertexBuffer) {
         gl.deleteBuffer(chunk.vertexBuffer);
+        gpuChunkBuffers.delete(chunk.key);
         chunk.vertexBuffer = null;
       }
       chunk.dirty = false;
-      return;
+      return true;
     }
 
     if (!chunk.vertexBuffer) chunk.vertexBuffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, chunk.vertexBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
+    gpuChunkBuffers.set(chunk.key, chunk.vertexBuffer);
     chunk.dirty = false;
+    return true;
   }
 
   function clearWorld(world) {
@@ -275,6 +299,7 @@
       chunk.vertexCount = 0;
       chunk.dirty = true;
     }
+    gpuChunkBuffers.clear();
     lastHighlightKey = null;
   }
 
@@ -323,10 +348,37 @@
     gl.disableVertexAttribArray(uvLocation);
     gl.vertexAttrib2f(uvLocation, 0, 0);
     gl.enableVertexAttribArray(colorLocation);
+    gl.disableVertexAttribArray(normalLocation);
+    gl.vertexAttrib3f(normalLocation, 0, 1, 0);
+    gl.disableVertexAttribArray(shadowLocation);
+    gl.vertexAttrib1f(shadowLocation, 0);
     gl.vertexAttribPointer(positionLocation, 3, gl.FLOAT, false, 24, 0);
     gl.vertexAttribPointer(colorLocation, 3, gl.FLOAT, false, 24, 12);
     gl.drawArrays(gl.LINES, 0, 24);
     gl.uniform1f(highlightModeLocation, 0);
+  }
+
+  function rebuildShaderProgram() {
+    if (!gl) return;
+    const old = program;
+    program = createProgram();
+    gl.useProgram(program);
+    positionLocation = gl.getAttribLocation(program, "aPosition");
+    uvLocation = gl.getAttribLocation(program, "aUV");
+    colorLocation = gl.getAttribLocation(program, "aColor");
+    normalLocation = gl.getAttribLocation(program, "aNormal");
+    shadowLocation = gl.getAttribLocation(program, "aShadow");
+    projectionLocation = gl.getUniformLocation(program, "uProjection");
+    viewLocation = gl.getUniformLocation(program, "uView");
+    textureLocation = gl.getUniformLocation(program, "uAtlas");
+    highlightModeLocation = gl.getUniformLocation(program, "uHighlightMode");
+    sunDirectionLocation = gl.getUniformLocation(program, "uSunDirection");
+    ambientStrengthLocation = gl.getUniformLocation(program, "uAmbientStrength");
+    shadowStrengthLocation = gl.getUniformLocation(program, "uShadowStrength");
+    if (old) gl.deleteProgram(old);
+    for (const key of gpuChunkBuffers.keys()) {
+      // VBOは同じなので再アップロード不要。属性レイアウトは同じ仕様を要求する。
+    }
   }
 
   function render(world, player, targetBlock) {
@@ -347,39 +399,58 @@
     gl.uniform1f(highlightModeLocation, 0);
     gl.uniformMatrix4fv(projectionLocation, false, projectionMatrix);
     gl.uniformMatrix4fv(viewLocation, false, viewMatrix);
+    const activePack = window.CaveCraftShaders && window.CaveCraftShaders.getActivePack();
+    const lighting = activePack && activePack.lighting ? activePack.lighting : { sunDirection:[0.48,0.82,0.31], ambientStrength:1.0, shadowStrength:1.0 };
+    if (sunDirectionLocation) gl.uniform3fv(sunDirectionLocation, lighting.sunDirection);
+    if (ambientStrengthLocation) gl.uniform1f(ambientStrengthLocation, lighting.ambientStrength);
+    if (shadowStrengthLocation) gl.uniform1f(shadowStrengthLocation, lighting.shadowStrength);
 
     const playerPosition = player.getPosition();
-    const maxDistance = CONFIG.CHUNK_SIZE * CONFIG.RENDER_DISTANCE_CHUNKS + CONFIG.CHUNK_SIZE * 0.75;
+    const maxDistance = CONFIG.CHUNK_SIZE * (CONFIG.RENDER_DISTANCE_CHUNKS + 0.75);
     const maxDistanceSquared = maxDistance * maxDistance;
+    const allChunks = Array.from(world.getChunks());
+    const allChunkKeys = new Set(allChunks.map(chunk => chunk.key));
+    const activeKeys = new Set();
+    let meshBudget = CONFIG.MAX_CHUNK_MESHES_PER_FRAME;
     let visibleChunks = 0;
     let renderedChunks = 0;
     let totalVertices = 0;
 
-    for (const chunk of world.getChunks()) {
+    for (const chunk of allChunks) {
       const centerX = chunk.cx * CONFIG.CHUNK_SIZE + CONFIG.CHUNK_SIZE / 2;
       const centerY = chunk.cy * CONFIG.CHUNK_SIZE + CONFIG.CHUNK_SIZE / 2;
       const centerZ = chunk.cz * CONFIG.CHUNK_SIZE + CONFIG.CHUNK_SIZE / 2;
       const dx = centerX - playerPosition.x;
-      const dy = centerY - camera.position.y;
       const dz = centerZ - playerPosition.z;
-      if (dx * dx + dy * dy + dz * dz > maxDistanceSquared) continue;
+      if (dx * dx + dz * dz > maxDistanceSquared) continue;
+      activeKeys.add(chunk.key);
       visibleChunks++;
 
-      updateChunkBuffer(chunk, world);
+      if (chunk.dirty && meshBudget > 0) { updateChunkBuffer(chunk, world); meshBudget--; }
       if (!chunk.vertexBuffer || chunk.vertexCount === 0) continue;
 
       gl.bindBuffer(gl.ARRAY_BUFFER, chunk.vertexBuffer);
       gl.enableVertexAttribArray(positionLocation);
       gl.enableVertexAttribArray(uvLocation);
       gl.enableVertexAttribArray(colorLocation);
-      gl.vertexAttribPointer(positionLocation, 3, gl.FLOAT, false, 32, 0);
-      gl.vertexAttribPointer(uvLocation, 2, gl.FLOAT, false, 32, 12);
-      gl.vertexAttribPointer(colorLocation, 3, gl.FLOAT, false, 32, 20);
+      gl.enableVertexAttribArray(normalLocation);
+      gl.enableVertexAttribArray(shadowLocation);
+      gl.vertexAttribPointer(positionLocation, 3, gl.FLOAT, false, 48, 0);
+      gl.vertexAttribPointer(uvLocation, 2, gl.FLOAT, false, 48, 12);
+      gl.vertexAttribPointer(colorLocation, 3, gl.FLOAT, false, 48, 20);
+      gl.vertexAttribPointer(normalLocation, 3, gl.FLOAT, false, 48, 32);
+      gl.vertexAttribPointer(shadowLocation, 1, gl.FLOAT, false, 48, 44);
       gl.drawArrays(gl.TRIANGLES, 0, chunk.vertexCount);
       renderedChunks++;
       totalVertices += chunk.vertexCount;
     }
 
+    for (const [key, buffer] of gpuChunkBuffers) {
+      if (!allChunkKeys.has(key)) {
+        gl.deleteBuffer(buffer);
+        gpuChunkBuffers.delete(key);
+      }
+    }
     drawTargetHighlight(targetBlock);
     lastStats = { visibleChunks, renderedChunks, vertices: totalVertices };
     return lastStats;

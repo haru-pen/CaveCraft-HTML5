@@ -1,55 +1,54 @@
-/* =========================================================
-   CaveCraft - config.js
-   ゲーム全体で使う設定値
-   ========================================================= */
+/* CaveCraft-HTML5 V2 configuration */
 (function () {
   "use strict";
-
   const textureNames = [
     "grass_top", "grass_side", "dirt", "stone", "sand",
     "planks", "log_side", "log_end", "leaves", "water", "test"
   ];
   const textureIndex = Object.create(null);
-  for (let i = 0; i < textureNames.length; i++) textureIndex[textureNames[i]] = i;
+  textureNames.forEach((name, i) => { textureIndex[name] = i; });
 
   const shade = {
-    east: [0.78, 0.78, 0.78],
-    west: [0.74, 0.74, 0.74],
-    top: [1.00, 1.00, 1.00],
-    bottom: [0.58, 0.58, 0.58],
-    south: [0.88, 0.88, 0.88],
-    north: [0.72, 0.72, 0.72]
+    east: [0.82, 0.82, 0.82], west: [0.76, 0.76, 0.76],
+    top: [1, 1, 1], bottom: [0.62, 0.62, 0.62],
+    south: [0.90, 0.90, 0.90], north: [0.74, 0.74, 0.74]
   };
+  const same = name => [name, name, name, name, name, name];
 
   window.CaveGameConfig = Object.freeze({
-    // 描画・更新
     TARGET_FPS: 30,
     PHYSICS_HZ: 60,
     CHUNK_SIZE: 16,
-    RENDER_DISTANCE_CHUNKS: 6,
+    WORLD_CHUNKS: 512,
+    WORLD_MIN_CHUNK: -256,
+    WORLD_MAX_CHUNK: 255,
+    WORLD_MIN_X: -4096,
+    WORLD_MAX_X: 4095,
+    WORLD_MIN_Z: -4096,
+    WORLD_MAX_Z: 4095,
+    WORLD_MIN_Y: -64,
+    WORLD_MAX_Y: 255,
+    WORLD_CEILING_Y: 256,
+    RENDER_DISTANCE_CHUNKS: 12,
+    GENERATION_MARGIN_CHUNKS: 2,
+    CHUNK_GENERATION_BUDGET: 2,
+    MAX_CHUNK_MESHES_PER_FRAME: 10,
     MAX_BLOCK_REACH: 6,
     MAX_PIXEL_RATIO: 1.5,
 
-    // 16×16ピクセルのタイルを並べたPNGテクスチャアトラス
     TEXTURE_SIZE: 16,
     TEXTURE_COLUMNS: 4,
     TEXTURE_NAMES: textureNames,
     TEXTURE_INDEX: textureIndex,
     TEXTURE_ATLAS_PATH: "textures/blocks.png",
 
-    // 自動生成するワールド
     WORLD_SEED: 20261125,
-    WORLD_RADIUS_CHUNKS: 3,
-    WORLD_BASE_Y: -7,
-    WORLD_MIN_SURFACE_Y: -4,
-    WORLD_MAX_SURFACE_Y: 11,
-    SEA_LEVEL: 3,
-    BEACH_RADIUS: 3,
-    TREE_DENSITY: 0.027,
+    SEA_LEVEL: 64,
+    TREE_DENSITY: 0.012,
+    CAVE_ROOM_CELL: 96,
+    CAVE_TUNNEL_CELL: 32,
+    CAVE_NARROW_CELL: 48,
 
-    // 水はこの版では静止ブロックとして扱う。流動処理は行わない。
-
-    // プレイヤー
     WALK_SPEED: 4.3,
     DASH_SPEED: 7.0,
     SNEAK_SPEED: 2.0,
@@ -62,64 +61,25 @@
     EYE_HEIGHT_TRANSITION_SPEED: 14,
     MOUSE_SENSITIVITY: 0.0022,
 
-    // カメラ
     FIELD_OF_VIEW: 70 * Math.PI / 180,
     NEAR_PLANE: 0.05,
-    FAR_PLANE: 220,
+    FAR_PLANE: 520,
 
-    // 初期ホットバーはすべて空。アイテムはインベントリから配置する。
     HOTBAR: [null, null, null, null, null, null, null, null, null],
 
-    // ブロックの面の明るさ。順番は +X, -X, +Y, -Y, +Z, -Z
     BLOCKS: {
-      grass: {
-        name: "草ブロック", uiColor: "#579b3c",
-        textureFaces: ["grass_side", "grass_side", "grass_top", "dirt", "grass_side", "grass_side"],
-        faces: [shade.east, shade.west, shade.top, shade.bottom, shade.south, shade.north]
-      },
-      dirt: {
-        name: "土ブロック", uiColor: "#805333",
-        textureFaces: ["dirt", "dirt", "dirt", "dirt", "dirt", "dirt"],
-        faces: [shade.east, shade.west, shade.top, shade.bottom, shade.south, shade.north]
-      },
-      stone: {
-        name: "石ブロック", uiColor: "#858585",
-        textureFaces: ["stone", "stone", "stone", "stone", "stone", "stone"],
-        faces: [shade.east, shade.west, shade.top, shade.bottom, shade.south, shade.north]
-      },
-      sand: {
-        name: "砂ブロック", uiColor: "#d8c27b",
-        textureFaces: ["sand", "sand", "sand", "sand", "sand", "sand"],
-        faces: [shade.east, shade.west, shade.top, shade.bottom, shade.south, shade.north]
-      },
-      wood: {
-        name: "板材ブロック", uiColor: "#a87643",
-        textureFaces: ["planks", "planks", "planks", "planks", "planks", "planks"],
-        faces: [shade.east, shade.west, shade.top, shade.bottom, shade.south, shade.north]
-      },
-      log: {
-        name: "原木ブロック", uiColor: "#956034",
-        textureFaces: ["log_side", "log_side", "log_end", "log_end", "log_side", "log_side"],
-        faces: [shade.east, shade.west, shade.top, shade.bottom, shade.south, shade.north]
-      },
-      leaves: {
-        name: "葉ブロック", uiColor: "#3d8b37",
-        textureFaces: ["leaves", "leaves", "leaves", "leaves", "leaves", "leaves"],
-        faces: [shade.east, shade.west, shade.top, shade.bottom, shade.south, shade.north]
-      },
-      water: {
-        name: "水ブロック", uiColor: "#398fd1",
-        textureFaces: ["water", "water", "water", "water", "water", "water"],
-        faces: [shade.east, shade.west, shade.top, shade.bottom, shade.south, shade.north]
-      },
-      test: {
-        name: "テストブロック", uiColor: "#b34fba",
-        textureFaces: ["test", "test", "test", "test", "test", "test"],
-        faces: [shade.east, shade.west, shade.top, shade.bottom, shade.south, shade.north]
-      }
+      grass: { name: "草ブロック", uiColor: "#579b3c", textureFaces: ["grass_side","grass_side","grass_top","dirt","grass_side","grass_side"], faces: [shade.east,shade.west,shade.top,shade.bottom,shade.south,shade.north] },
+      dirt: { name: "土ブロック", uiColor: "#805333", textureFaces: same("dirt"), faces: [shade.east,shade.west,shade.top,shade.bottom,shade.south,shade.north] },
+      stone: { name: "石ブロック", uiColor: "#858585", textureFaces: same("stone"), faces: [shade.east,shade.west,shade.top,shade.bottom,shade.south,shade.north] },
+      deepslate: { name: "深層岩", uiColor: "#454950", textureFaces: same("stone"), faces: [[0.42,0.44,0.48],[0.38,0.40,0.44],[0.52,0.54,0.58],[0.30,0.32,0.36],[0.44,0.46,0.50],[0.36,0.38,0.42]] },
+      bedrock: { name: "岩盤", uiColor: "#303238", textureFaces: same("stone"), faces: [[0.34,0.35,0.37],[0.31,0.32,0.34],[0.42,0.43,0.45],[0.25,0.26,0.28],[0.36,0.37,0.39],[0.30,0.31,0.33]] },
+      sand: { name: "砂ブロック", uiColor: "#d8c27b", textureFaces: same("sand"), faces: [shade.east,shade.west,shade.top,shade.bottom,shade.south,shade.north] },
+      wood: { name: "板材ブロック", uiColor: "#a87643", textureFaces: same("planks"), faces: [shade.east,shade.west,shade.top,shade.bottom,shade.south,shade.north] },
+      log: { name: "原木ブロック", uiColor: "#956034", textureFaces: ["log_side","log_side","log_end","log_end","log_side","log_side"], faces: [shade.east,shade.west,shade.top,shade.bottom,shade.south,shade.north] },
+      leaves: { name: "葉ブロック", uiColor: "#3d8b37", textureFaces: same("leaves"), faces: [shade.east,shade.west,shade.top,shade.bottom,shade.south,shade.north] },
+      water: { name: "水ブロック", uiColor: "#398fd1", textureFaces: same("water"), faces: [shade.east,shade.west,shade.top,shade.bottom,shade.south,shade.north] },
+      test: { name: "テストブロック", uiColor: "#b34fba", textureFaces: same("test"), faces: [shade.east,shade.west,shade.top,shade.bottom,shade.south,shade.north] }
     },
-
-    // バケツはブロックではなく、右クリック時に水を汲む／置くアイテム。
     ITEMS: {
       bucket_empty: { name: "空のバケツ", uiColor: "#b9c1c8", kind: "bucket" },
       bucket_water: { name: "水入りバケツ", uiColor: "#398fd1", kind: "bucket" }

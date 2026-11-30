@@ -644,3 +644,54 @@ body {
   .inventory-hotbar-grid { gap: 2px; }
   .inventory-hotbar-slot { min-height: 52px; }
 }
+
+/* CaveCraft V2 MOD loader menu */
+#modMenuOverlay {
+  position: absolute;
+  z-index: 30;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  background: rgba(0, 0, 0, 0.72);
+}
+#modMenuOverlay.hidden { display: none; }
+#modMenuPanel {
+  width: min(920px, 96vw);
+  max-height: 92vh;
+  overflow: auto;
+  padding: 20px;
+  border: 2px solid #aaa;
+  border-radius: 7px;
+  background: rgba(34, 34, 34, 0.98);
+  color: #fff;
+  box-shadow: 0 16px 50px rgba(0,0,0,.55);
+}
+.mod-menu-header { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
+.mod-menu-header h2 { margin:5px 0; font-size:24px; }
+.mod-menu-subtitle { margin:4px 0 12px; color:#ccc; font-size:12px; }
+.mod-loader-actions { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 16px; }
+.mod-loader-actions .menu-button { width:auto; min-width:190px; margin:0; }
+.mod-menu-columns { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr); gap:14px; }
+.mod-menu-section { min-width:0; padding:12px; border:1px solid #555; border-radius:5px; background:rgba(0,0,0,.16); }
+.mod-section-title { margin:0 0 10px; font-size:16px; }
+.mod-empty,.mod-hint { color:#bbb; font-size:12px; line-height:1.5; }
+.mod-card { padding:10px; margin:8px 0; border:1px solid #555; border-radius:4px; background:#303030; }
+.mod-card-head { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+.mod-identity { display:flex; flex-direction:column; gap:3px; }
+.mod-name { font-size:14px; }
+.mod-version { color:#bbb; font-size:10px; }
+.mod-description { margin:7px 0; color:#ddd; font-size:12px; line-height:1.45; }
+.mod-error { color:#ff9a9a; font-size:11px; }
+.mod-settings { margin-top:9px; padding-top:8px; border-top:1px solid #555; }
+.mod-settings h4 { margin:0 0 7px; font-size:12px; }
+.mod-setting { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:5px 0; font-size:12px; }
+.mod-setting input:not([type=checkbox]),.mod-setting select,.shader-row select { width:min(200px,58%); padding:6px; border:1px solid #777; border-radius:3px; background:#171717; color:#fff; }
+.mod-setting input[type=checkbox] { width:18px; height:18px; }
+.shader-row { display:flex; gap:8px; align-items:center; }
+#modMenuStatus { min-height:18px; margin:12px 0 0; color:#e8dfad; font-size:12px; }
+@media (max-width: 680px) {
+  .mod-menu-columns { grid-template-columns:1fr; }
+  #modMenuPanel { padding:12px; }
+}

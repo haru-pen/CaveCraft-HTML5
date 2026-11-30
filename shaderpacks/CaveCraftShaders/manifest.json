@@ -1,0 +1,8 @@
+{
+  "id": "cavecraft-default-lighting",
+  "name": "CaveCraft Default Shadows",
+  "version": "1.0.0",
+  "description": "Directional sunlight, ambient lighting, and voxel-based approximate shadows.",
+  "entrypoint": "shaderpack.js",
+  "api": "CaveCraftShaders"
+}
